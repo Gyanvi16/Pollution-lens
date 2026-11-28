@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { searchAndFetchAir } from '../engine.js';
 
+test('city search validates empty or whitespace query', async () => {
+  await assert.rejects(async () => searchAndFetchAir(''), { message: /Please enter a city name/i });
+  await assert.rejects(async () => searchAndFetchAir('   '), { message: /Please enter a city name/i });
+  await assert.rejects(async () => searchAndFetchAir(null), { message: /Please enter a city name/i });
+});
+
 test('city search success: resolves place, coords, and air data', async () => {
   const mockFetch = async (url) => {
     if (url.includes('geocoding-api.open-meteo.com')) {
@@ -76,6 +82,20 @@ test('city search failure: handles timeout properly', async () => {
       await searchAndFetchAir('Delhi', { fetchFn: mockFetch, timeoutMs: 50 });
     },
     { message: /timed out/i }
+  );
+});
+
+test('city search failure: handles missing air particles gracefully', async () => {
+  const mockFetch = async (url) => {
+    if (url.includes('geocoding-api.open-meteo.com')) {
+      return { ok: true, json: async () => ({ results: [{ name: 'Remote Island', country: 'Test', latitude: 0, longitude: 0 }] }) };
+    }
+    return { ok: true, json: async () => ({ current: { pm2_5: null, pm10: null } }) };
+  };
+
+  await assert.rejects(
+    async () => searchAndFetchAir('Remote Island', { fetchFn: mockFetch }),
+    { message: /No particle data available/i }
   );
 });
 

@@ -1,9 +1,26 @@
-// PollutionLens – Urban Air Quality Assistant
-// Pure ES module: Zero external dependencies, mobile-first, 10-year-old friendly.
+/**
+ * @fileoverview PollutionLens Client Application
+ * Pure modern ES module: Zero external dependencies, mobile-first, 10-year-old child friendly.
+ * Features live Open-Meteo air resolution, camera/photo visual clue detection,
+ * deterministic 3-step action plans, and bilingual BreatheBuddy voice AI.
+ */
+
 import { category, buildPlan, basicAnswer, scanTips, monthlySaving, searchAndFetchAir } from './engine.js';
 
-// DOM Helpers
+/**
+ * Shorthand helper for document.getElementById.
+ * @param {string} id - Element ID.
+ * @returns {HTMLElement|null}
+ */
 const $ = (id) => document.getElementById(id);
+
+/**
+ * Shorthand helper to construct a DOM element with optional class and text content.
+ * @param {string} tag - HTML tag name.
+ * @param {string} [className] - CSS class name.
+ * @param {string} [text] - Text content.
+ * @returns {HTMLElement}
+ */
 const h = (tag, className, text) => {
   const el = document.createElement(tag);
   if (className) el.className = className;
@@ -11,8 +28,11 @@ const h = (tag, className, text) => {
   return el;
 };
 
-// Bilingual Translations (EN / HI)
-const I18N = {
+/**
+ * Bilingual localization catalog (English & Hindi).
+ * @type {Readonly<Record<'en'|'hi', Record<string, string>>>}
+ */
+const I18N = Object.freeze({
   en: {
     step1: 'Take a photo',
     step2: 'See the air',
@@ -125,12 +145,15 @@ const I18N = {
     analyzing: 'फ़ोटो देख रहा हूँ…',
     wastePrompt: 'इस सामान या कचरे को बिना जलाए सुरक्षित तरीके से कैसे निपटाएँ?',
   }
-};
+});
 
-// Category details with 10-year-old child friendly faces and icons
-const FACES = ['😀', '🙂', '😐', '😷', '🤒', '🚨'];
+/**
+ * 10-year-old child friendly air quality faces.
+ * @type {ReadonlyArray<string>}
+ */
+const FACES = Object.freeze(['😀', '🙂', '😐', '😷', '🤒', '🚨']);
 
-// Application State
+// Application State Variables
 let lang = localStorage.getItem('pollutionlens_lang') || 'en';
 let place = localStorage.getItem('pollutionlens_place') || '';
 let coords = JSON.parse(localStorage.getItem('pollutionlens_coords') || 'null');
@@ -143,17 +166,24 @@ let cameraStream = null;
 let currentFacingMode = 'environment';
 let chatHistory = [];
 
-// Initialize file:// warning
+// Initialize file:// protocol banner
 if (window.location.protocol === 'file:') {
   const fb = $('fileBanner');
   if (fb) fb.hidden = false;
 }
 
-// Language Translation Helper
+/**
+ * Translates an i18n key into current active language.
+ * @param {string} key
+ * @returns {string}
+ */
 function t(key) {
   return I18N[lang]?.[key] || I18N.en[key] || key;
 }
 
+/**
+ * Applies current language to all tagged DOM elements and updates dynamic state.
+ */
 function applyLanguage() {
   document.documentElement.lang = lang;
   $('langToggle').textContent = lang === 'en' ? 'हिं' : 'EN';
@@ -164,7 +194,6 @@ function applyLanguage() {
     }
   });
 
-  // Update dynamic elements
   updateCommuteLabel();
   if (air) {
     updateAirViews();
@@ -185,6 +214,10 @@ const tabAsk = $('tabAsk');
 const scanSection = $('scanSection');
 const askSection = $('askSection');
 
+/**
+ * Switches between Scan and Ask tabs with accessible ARIA management.
+ * @param {'scan'|'ask'} activeTab
+ */
 function switchTab(activeTab) {
   if (activeTab === 'scan') {
     tabScan.classList.add('active');
@@ -231,12 +264,14 @@ const firstLocPrompt = $('firstLocPrompt');
 const allowLocBtn = $('allowLocBtn');
 const openCitySearchBtn = $('openCitySearchBtn');
 
+/** Opens location popover and focuses search input. */
 function openLocationPopover() {
   locPopover.hidden = false;
   popStatus.textContent = '';
   popCityInput.focus();
 }
 
+/** Closes location popover. */
 function closeLocationPopover() {
   locPopover.hidden = true;
 }
@@ -263,6 +298,7 @@ const whoCommute = $('whoCommute');
 const commuteEmoji = $('commuteEmoji');
 const commuteLabel = $('commuteLabel');
 
+/** Updates visual and accessible state of commute toggle. */
 function updateCommuteLabel() {
   if (profile.commute === 'car') {
     commuteEmoji.textContent = '🚗';
@@ -275,6 +311,7 @@ function updateCommuteLabel() {
   }
 }
 
+/** Synchronizes household profile with UI toggle chips and ARIA states. */
 function syncHouseholdUI() {
   const hasBaby = profile.who.includes('child');
   const hasElder = profile.who.includes('elder');
@@ -296,7 +333,12 @@ function syncHouseholdUI() {
   updateCommuteLabel();
 }
 
-function toggleWho(id, val) {
+/**
+ * Toggles a member in household profile and recalculates plan.
+ * @param {HTMLElement} btn
+ * @param {string} val
+ */
+function toggleWho(btn, val) {
   const i = profile.who.indexOf(val);
   if (i >= 0) profile.who.splice(i, 1);
   else profile.who.push(val);
@@ -315,7 +357,12 @@ whoCommute.onclick = () => {
   if (air) recomputePlan();
 };
 
-// Fetch Air Data from Open-Meteo with 10s timeout and safe finally cleanup
+/**
+ * Loads real Open-Meteo air data by coordinates.
+ * @param {number} lat - Latitude.
+ * @param {number} lon - Longitude.
+ * @param {string} cityName - Formatted city name.
+ */
 async function loadAirData(lat, lon, cityName) {
   popStatus.textContent = lang === 'hi' ? 'हवा की ताज़ा जानकारी ला रहे हैं…' : 'Fetching real-time air quality…';
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -337,7 +384,6 @@ async function loadAirData(lat, lon, cityName) {
     localStorage.setItem('pollutionlens_place', place);
     localStorage.setItem('pollutionlens_coords', JSON.stringify(coords));
 
-    // Update location UI
     $('topCityName').textContent = place;
     if (firstLocPrompt) firstLocPrompt.hidden = true;
     popStatus.textContent = '';
@@ -350,6 +396,10 @@ async function loadAirData(lat, lon, cityName) {
   }
 }
 
+/**
+ * Displays graceful message when real air data is missing for location.
+ * @param {string} [cityName]
+ */
 function showUnavailableAirView(cityName) {
   air = null;
   currentPlan = null;
@@ -389,6 +439,7 @@ function showUnavailableAirView(cityName) {
   }
 }
 
+/** Displays initial prompt asking user to select location. */
 function showPromptToPickLocation() {
   air = null;
   currentPlan = null;
@@ -428,9 +479,12 @@ function showPromptToPickLocation() {
   }
 }
 
-// Search City by Name (10s timeout, stale request protection, safe finally)
 let currentSearchSeq = 0;
 
+/**
+ * Searches city using geocoding and fetches live air metrics.
+ * @param {string} query - City query.
+ */
 async function searchCity(query) {
   const q = (query || '').trim();
   if (!q) {
@@ -445,7 +499,6 @@ async function searchCity(query) {
 
   try {
     const result = await searchAndFetchAir(q, { timeoutMs: 10000 });
-    // Guard against stale responses if user submitted another search
     if (reqId !== currentSearchSeq) return;
 
     air = result.air;
@@ -454,7 +507,6 @@ async function searchCity(query) {
     localStorage.setItem('pollutionlens_place', place);
     localStorage.setItem('pollutionlens_coords', JSON.stringify(coords));
 
-    // Update Top bar & Main Screen
     $('topCityName').textContent = place;
     if (firstLocPrompt) firstLocPrompt.hidden = true;
     popStatus.textContent = '';
@@ -462,7 +514,6 @@ async function searchCity(query) {
     updateAirViews();
   } catch (err) {
     if (reqId !== currentSearchSeq) return;
-    // On failure: keep modal open and display friendly error
     popStatus.textContent = err.message || (lang === 'hi' ? 'खोज विफल रही। कृपया पुनः प्रयास करें।' : 'Search failed. Please try again.');
   } finally {
     if (reqId === currentSearchSeq) {
@@ -486,7 +537,7 @@ popCityInput.onkeydown = (e) => {
   }
 };
 
-// Use Geolocation
+/** Requests device geolocation via HTML5 Geolocation API. */
 function requestGeolocation() {
   if (!navigator.geolocation) {
     popStatus.textContent = 'Location not supported. Please search your city.';
@@ -508,7 +559,7 @@ function requestGeolocation() {
 popLocBtn.onclick = requestGeolocation;
 if (allowLocBtn) allowLocBtn.onclick = requestGeolocation;
 
-// Update UI Views when Air Data is Available
+/** Updates UI widgets when air data is available. */
 function updateAirViews() {
   if (!air) return;
   const cat = category(air.pm25, air.pm10);
@@ -544,12 +595,11 @@ function updateAirViews() {
   recomputePlan();
 }
 
-// Deterministic 3-Step Plan Generation
+/** Generates exactly 3 tailored steps using the deterministic rule engine. */
 function recomputePlan() {
   if (!air) return;
   currentPlan = buildPlan(profile, air);
 
-  // Pick exactly 3 action steps with icons & 5-8 words instructions
   const steps = [];
 
   // Step 1: Routine / Outdoor activity
@@ -608,12 +658,16 @@ function recomputePlan() {
   renderSteps(steps);
 }
 
+/**
+ * Renders action steps to DOM with interactive accessible "Why" toggles.
+ * @param {Array<{ icon: string, title: string, why: string }>} steps
+ */
 function renderSteps(steps) {
   const container = $('stepsList');
   if (!container) return;
   container.innerHTML = '';
 
-  steps.slice(0, 3).forEach((st, idx) => {
+  steps.slice(0, 3).forEach((st) => {
     const card = h('div', 'action-step-card');
     const mainRow = h('div', 'step-main-row');
     const icon = h('span', 'step-icon', st.icon);
@@ -622,6 +676,8 @@ function renderSteps(steps) {
 
     const whyBtn = h('button', 'why-toggle');
     whyBtn.type = 'button';
+    whyBtn.setAttribute('aria-expanded', 'false');
+    whyBtn.setAttribute('aria-label', `${t('whyHelp')} ${st.title}`);
     whyBtn.innerHTML = `💡 ${t('whyHelp')} <span style="font-size:0.75rem;">▼</span>`;
 
     const whyBody = h('div', 'why-body', st.why);
@@ -629,6 +685,7 @@ function renderSteps(steps) {
 
     whyBtn.onclick = () => {
       whyBody.hidden = !whyBody.hidden;
+      whyBtn.setAttribute('aria-expanded', String(!whyBody.hidden));
       whyBtn.querySelector('span').textContent = whyBody.hidden ? '▼' : '▲';
     };
 
@@ -660,9 +717,7 @@ if (listenScanBtn) {
   };
 }
 
-// ==============================================
-// CAMERA & PHOTO SCANNER
-// ==============================================
+// Camera & Photo Scanner
 const openCamBtn = $('openCamBtn');
 const uploadInput = $('uploadInput');
 const camBox = $('camBox');
@@ -673,7 +728,13 @@ const closeCamBtn = $('closeCamBtn');
 const camError = $('camError');
 const aiCluesRow = $('aiCluesRow');
 
-// Canvas shrink & EXIF stripper: max 800px, JPEG 0.7
+/**
+ * Resizes image and strips EXIF/GPS metadata via HTML5 Canvas.
+ * @param {CanvasImageSource} src - Image source.
+ * @param {number} origW - Original width.
+ * @param {number} origH - Original height.
+ * @returns {string} Clean Base64 JPEG data URL.
+ */
 function shrinkImage(src, origW, origH) {
   const maxDim = 800;
   const ratio = Math.min(1, maxDim / Math.max(origW, origH));
@@ -685,6 +746,7 @@ function shrinkImage(src, origW, origH) {
   return canvas.toDataURL('image/jpeg', 0.7);
 }
 
+/** Starts live video stream preview. */
 async function startCamera() {
   camError.hidden = true;
   camError.textContent = '';
@@ -704,6 +766,7 @@ async function startCamera() {
   }
 }
 
+/** Stops video preview and releases media tracks. */
 function stopCamera() {
   if (cameraStream) {
     cameraStream.getTracks().forEach((trk) => trk.stop());
@@ -746,7 +809,10 @@ if (uploadInput) {
   };
 }
 
-// Analyze Photo Clues
+/**
+ * Analyzes photo using AI vision proxy to identify visual pollution clues.
+ * @param {string} base64Url
+ */
 async function analyzePhoto(base64Url) {
   aiCluesRow.innerHTML = `<span class="clue-chip">⏳ ${t('analyzing')}</span>`;
   try {
@@ -772,11 +838,14 @@ async function analyzePhoto(base64Url) {
     const data = await res.json();
     displayAiClues(data.reply);
   } catch {
-    // Graceful offline fallback: Display default haze chip
     aiCluesRow.innerHTML = `<span class="clue-chip">🌫️ ${t('haze')}</span>`;
   }
 }
 
+/**
+ * Parses and displays visual clue chips from AI response text.
+ * @param {string} text
+ */
 function displayAiClues(text) {
   aiCluesRow.innerHTML = '';
   const lines = text.split('\n').filter((l) => l.trim().length > 0).slice(0, 4);
@@ -796,17 +865,13 @@ function displayAiClues(text) {
 // Fallback: Manual "What do you see?" Buttons
 document.querySelectorAll('.fallback-tap-chip').forEach((btn) => {
   btn.onclick = () => {
-    const clue = btn.dataset.clue;
-    const tip = scanTips[clue]?.tip || scanTips[clue]?.label || clue;
     aiCluesRow.innerHTML = `<span class="clue-chip">👉 ${btn.textContent.trim()}</span>`;
     document.querySelectorAll('.fallback-tap-chip').forEach((b) => b.classList.remove('selected'));
     btn.classList.add('selected');
   };
 });
 
-// ==============================================
 // SECTION 2: ASK (BreatheBuddy Chatbot)
-// ==============================================
 const chatLog = $('chatLog');
 const chatInput = $('chatInput');
 const chatSendBtn = $('chatSendBtn');
@@ -825,6 +890,12 @@ voiceReplyToggle.onchange = (e) => {
   }
 };
 
+/**
+ * Appends a chat bubble to the conversation log.
+ * @param {'user'|'bot'} role
+ * @param {string} text
+ * @returns {HTMLElement}
+ */
 function addMessage(role, text) {
   const bubble = h('div', `bubble ${role}`);
   const span = h('span', '', text);
@@ -833,6 +904,7 @@ function addMessage(role, text) {
   if (role === 'bot') {
     const spkBtn = h('button', 'bubble-speaker-btn', '🔊');
     spkBtn.type = 'button';
+    spkBtn.setAttribute('aria-label', lang === 'hi' ? 'जवाब बोलकर सुनें' : 'Listen to reply aloud');
     spkBtn.onclick = () => speakText(text);
     bubble.append(spkBtn);
   }
@@ -842,6 +914,10 @@ function addMessage(role, text) {
   return bubble;
 }
 
+/**
+ * Reads text aloud using speech synthesis.
+ * @param {string} text
+ */
 function speakText(text) {
   if (!('speechSynthesis' in window)) return;
   const utter = new SpeechSynthesisUtterance(text);
@@ -850,7 +926,11 @@ function speakText(text) {
   window.speechSynthesis.speak(utter);
 }
 
-// Ask BreatheBuddy function
+/**
+ * Sends a query to BreatheBuddy assistant with measured air context.
+ * @param {string} query
+ * @param {string|null} [attachedImage=null]
+ */
 async function askBuddy(query, attachedImage = null) {
   const cleanQ = query.trim();
   if (!cleanQ) return;
@@ -895,7 +975,6 @@ async function askBuddy(query, attachedImage = null) {
 
     if (speakVoice) speakText(reply);
   } catch {
-    // Offline / Quota Fallback
     const offlineReply = basicAnswer(cleanQ, lang);
     botBubble.querySelector('span').textContent = offlineReply;
     chatHistory.push({ role: 'assistant', content: offlineReply });
@@ -1000,7 +1079,6 @@ if (SpeechRec) {
     recInstance.start();
   };
 } else {
-  // Hide or disable mic gracefully if not supported
   micBtn.style.opacity = '0.4';
   micBtn.title = 'Voice input not supported in this browser';
 }
@@ -1009,7 +1087,6 @@ if (SpeechRec) {
 syncHouseholdUI();
 applyLanguage();
 
-// If we already have saved coords or place, reload them; otherwise show prompt to pick location
 if (coords && coords.lat && coords.lon && place) {
   loadAirData(coords.lat, coords.lon, place);
 } else {
