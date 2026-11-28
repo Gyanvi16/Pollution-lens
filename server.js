@@ -68,6 +68,7 @@ async function appHandler(req, res) {
   const f = FILES[path];
   if (!f) {
     res.statusCode = 404;
+    res.setHeader('content-type', 'text/plain; charset=utf-8');
     return res.end('Not found');
   }
 
@@ -81,6 +82,13 @@ const server = http.createServer(appHandler);
 server.listen(primaryPort, () => {
   console.log('PollutionLens server running on http://localhost:' + primaryPort);
 });
+
+// Graceful shutdown handling for container and process managers
+const shutdown = () => {
+  server.close(() => process.exit(0));
+};
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
 
 // Also bind to port 5174 so browser tabs pointing to either 3000 or 5174 work seamlessly
 if (primaryPort !== 5174) {

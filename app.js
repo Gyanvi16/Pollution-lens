@@ -153,15 +153,44 @@ const I18N = Object.freeze({
  */
 const FACES = Object.freeze(['😀', '🙂', '😐', '😷', '🤒', '🚨']);
 
+/**
+ * Safe local storage wrapper with memory fallback for incognito and restricted iframe contexts.
+ */
+const storage = {
+  get(key, fallback = null) {
+    try {
+      const v = localStorage.getItem(key);
+      return v !== null ? v : fallback;
+    } catch {
+      return fallback;
+    }
+  },
+  getJSON(key, fallback = null) {
+    try {
+      const v = localStorage.getItem(key);
+      return v ? JSON.parse(v) : fallback;
+    } catch {
+      return fallback;
+    }
+  },
+  set(key, val) {
+    try {
+      localStorage.setItem(key, typeof val === 'object' ? JSON.stringify(val) : String(val));
+    } catch {
+      // Graceful degradation when in incognito mode or quota exceeded
+    }
+  }
+};
+
 // Application State Variables
-let lang = localStorage.getItem('pollutionlens_lang') || 'en';
-let place = localStorage.getItem('pollutionlens_place') || '';
-let coords = JSON.parse(localStorage.getItem('pollutionlens_coords') || 'null');
+let lang = storage.get('pollutionlens_lang', 'en');
+let place = storage.get('pollutionlens_place', '');
+let coords = storage.getJSON('pollutionlens_coords', null);
 let air = null;
 let currentPlan = null;
-let profile = JSON.parse(localStorage.getItem('pollutionlens_profile') || '{"who":[],"commute":"bus","km":8}');
-let introDismissed = localStorage.getItem('pollutionlens_intro_dismissed') === 'true';
-let speakVoice = localStorage.getItem('pollutionlens_speak') === 'true';
+let profile = storage.getJSON('pollutionlens_profile', { who: [], commute: 'bus', km: 8 });
+let introDismissed = storage.get('pollutionlens_intro_dismissed') === 'true';
+let speakVoice = storage.get('pollutionlens_speak') === 'true';
 let cameraStream = null;
 let currentFacingMode = 'environment';
 let chatHistory = [];
@@ -204,7 +233,7 @@ function applyLanguage() {
 
 $('langToggle').onclick = () => {
   lang = lang === 'en' ? 'hi' : 'en';
-  localStorage.setItem('pollutionlens_lang', lang);
+  storage.set('pollutionlens_lang', lang);
   applyLanguage();
 };
 
@@ -248,7 +277,7 @@ if (introDismissed && introStrip) {
 if (closeIntroStrip) {
   closeIntroStrip.onclick = () => {
     introStrip.hidden = true;
-    localStorage.setItem('pollutionlens_intro_dismissed', 'true');
+    storage.set('pollutionlens_intro_dismissed', 'true');
   };
 }
 
@@ -342,7 +371,7 @@ function toggleWho(btn, val) {
   const i = profile.who.indexOf(val);
   if (i >= 0) profile.who.splice(i, 1);
   else profile.who.push(val);
-  localStorage.setItem('pollutionlens_profile', JSON.stringify(profile));
+  storage.set('pollutionlens_profile', profile);
   syncHouseholdUI();
   if (air) recomputePlan();
 }
@@ -352,7 +381,7 @@ whoElder.onclick = () => toggleWho(whoElder, 'elder');
 whoAsthma.onclick = () => toggleWho(whoAsthma, 'asthma');
 whoCommute.onclick = () => {
   profile.commute = profile.commute === 'car' ? 'bus' : 'car';
-  localStorage.setItem('pollutionlens_profile', JSON.stringify(profile));
+  storage.set('pollutionlens_profile', profile);
   updateCommuteLabel();
   if (air) recomputePlan();
 };
@@ -381,8 +410,8 @@ async function loadAirData(lat, lon, cityName) {
     };
     place = cityName;
     coords = { lat, lon };
-    localStorage.setItem('pollutionlens_place', place);
-    localStorage.setItem('pollutionlens_coords', JSON.stringify(coords));
+    storage.set('pollutionlens_place', place);
+    storage.set('pollutionlens_coords', coords);
 
     $('topCityName').textContent = place;
     if (firstLocPrompt) firstLocPrompt.hidden = true;
@@ -504,8 +533,8 @@ async function searchCity(query) {
     air = result.air;
     place = result.place;
     coords = result.coords;
-    localStorage.setItem('pollutionlens_place', place);
-    localStorage.setItem('pollutionlens_coords', JSON.stringify(coords));
+    storage.set('pollutionlens_place', place);
+    storage.set('pollutionlens_coords', coords);
 
     $('topCityName').textContent = place;
     if (firstLocPrompt) firstLocPrompt.hidden = true;
@@ -736,12 +765,14 @@ const aiCluesRow = $('aiCluesRow');
  * @returns {string} Clean Base64 JPEG data URL.
  */
 function shrinkImage(src, origW, origH) {
+  if (!src || !origW || !origH) return '';
   const maxDim = 800;
   const ratio = Math.min(1, maxDim / Math.max(origW, origH));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(origW * ratio);
-  canvas.height = Math.round(origH * ratio);
+  canvas.width = Math.max(1, Math.round(origW * ratio));
+  canvas.height = Math.max(1, Math.round(origH * ratio));
   const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
   ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', 0.7);
 }
@@ -884,7 +915,7 @@ const chatModeNote = $('chatModeNote');
 voiceReplyToggle.checked = speakVoice;
 voiceReplyToggle.onchange = (e) => {
   speakVoice = e.target.checked;
-  localStorage.setItem('pollutionlens_speak', String(speakVoice));
+  storage.set('pollutionlens_speak', String(speakVoice));
   if (!speakVoice && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }

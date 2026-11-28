@@ -90,6 +90,19 @@ function limited(ip) {
 }
 
 /**
+ * Validates Base64 JPEG data URL cleanly without ReDoS risk.
+ * @param {any} s
+ * @returns {boolean}
+ */
+const isBase64Jpeg = (s) => (
+  typeof s === 'string' &&
+  s.length > 23 &&
+  s.length < 1.5e6 &&
+  s.startsWith('data:image/jpeg;base64,') &&
+  /^[A-Za-z0-9+/=]+$/.test(s.slice(23))
+);
+
+/**
  * Sanitizes chat messages array.
  * @param {any[]} m
  * @returns {Array<{ role: 'user'|'assistant', content: string }>}
@@ -124,7 +137,7 @@ export default async function handler(req, res) {
   const msgs = clean(b.messages);
   if (!msgs.length) return send(res, 400, { error: 'no_messages' });
 
-  const img = typeof b.image === 'string' && b.image.length < 1.5e6 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.image) ? b.image : null;
+  const img = isBase64Jpeg(b.image) ? b.image : null;
   const c = b.context && typeof b.context === 'object' ? b.context : {};
   const ctx = {
     aqi: String(c.aqi ?? '').slice(0, 20),
