@@ -29,6 +29,27 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     [hidden] { display: none !important; }
+
+    /* Skip to main content link for screen reader and keyboard accessibility (WCAG 2.4.1) */
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--deep);
+      color: #fff;
+      padding: 12px 18px;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 0 0 10px 10px;
+      z-index: 999;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .skip-link:focus {
+      left: 16px;
+      outline: 3px solid #fff;
+      outline-offset: 2px;
+    }
+
     body {
       background: radial-gradient(circle at 10% 0, #E4EBD6 0%, transparent 40%), var(--bg);
       color: var(--ink);
@@ -842,6 +863,8 @@
   </style>
 </head>
 <body>
+  <!-- WCAG Skip to Content Landmark -->
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
 
   <!-- file:// Protocol Friendly Banner -->
   <div id="fileBanner" class="file-banner" hidden>
@@ -891,17 +914,18 @@
         <button id="popCloseBtn" class="btn-close" type="button" aria-label="Close">✕</button>
       </div>
       <form id="popCityForm" class="popover-input-row" onsubmit="return false;">
+        <label for="popCityInput" class="sr-only">Type your city name</label>
         <input id="popCityInput" class="popover-input" type="search" placeholder="e.g. Delhi, Patna, Mumbai" autocomplete="address-level2">
-        <button id="popSearchBtn" class="btn-alt" type="submit">Search</button>
+        <button id="popSearchBtn" class="btn-alt" type="submit" aria-label="Search city air quality">Search</button>
       </form>
-      <button id="popLocBtn" class="btn-alt" style="width:100%;margin-top:6px;" type="button">
+      <button id="popLocBtn" class="btn-alt" style="width:100%;margin-top:6px;" type="button" aria-label="Use current device location">
         <span>📍</span> Use my location
       </button>
-      <p id="popStatus" style="font-size:0.85rem;margin-top:10px;text-align:center;color:#4A5850;"></p>
+      <p id="popStatus" role="status" aria-live="polite" style="font-size:0.85rem;margin-top:10px;text-align:center;color:#2E3D33;font-weight:600;"></p>
     </div>
   </div>
 
-  <main class="app-wrap">
+  <main class="app-wrap" id="mainContent">
 
     <!-- 3-Step Illustrated Strip (First visit only, dismissible) -->
     <section id="introStrip" class="intro-strip" aria-label="How PollutionLens works">
@@ -964,32 +988,32 @@
         <span style="font-size:0.75rem;font-weight:400;color:#6C7D73;">(optional)</span>
       </div>
       <div class="household-grid">
-        <button id="whoBaby" class="toggle-chip" type="button" data-val="child">
-          <span class="emoji">👶</span>
+        <button id="whoBaby" class="toggle-chip" type="button" data-val="child" aria-pressed="false" aria-label="Household has baby or child under 12">
+          <span class="emoji" aria-hidden="true">👶</span>
           <span data-t="whoChild">Baby</span>
         </button>
-        <button id="whoElder" class="toggle-chip" type="button" data-val="elder">
-          <span class="emoji">👵</span>
+        <button id="whoElder" class="toggle-chip" type="button" data-val="elder" aria-pressed="false" aria-label="Household has elder aged 65 or older">
+          <span class="emoji" aria-hidden="true">👵</span>
           <span data-t="whoSenior">Elder</span>
         </button>
-        <button id="whoAsthma" class="toggle-chip" type="button" data-val="asthma">
-          <span class="emoji">🫁</span>
+        <button id="whoAsthma" class="toggle-chip" type="button" data-val="asthma" aria-pressed="false" aria-label="Household has person with asthma or breathing issues">
+          <span class="emoji" aria-hidden="true">🫁</span>
           <span data-t="whoLungs">Lungs</span>
         </button>
-        <button id="whoCommute" class="toggle-chip" type="button" data-val="commute">
-          <span id="commuteEmoji" class="emoji">🚌</span>
+        <button id="whoCommute" class="toggle-chip" type="button" data-val="commute" aria-pressed="false" aria-label="Commute mode: toggle car versus bus or walk">
+          <span id="commuteEmoji" class="emoji" aria-hidden="true">🚌</span>
           <span id="commuteLabel" data-t="commuteBus">Bus/walk</span>
         </button>
       </div>
     </section>
 
     <!-- Exactly TWO Big Tabs: SCAN and ASK -->
-    <nav class="tabs-nav" aria-label="Primary navigation">
-      <button id="tabScan" class="tab-btn active" type="button" aria-selected="true" aria-controls="scanSection">
+    <nav class="tabs-nav" aria-label="Primary sections" role="tablist">
+      <button id="tabScan" class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="scanSection">
         <span aria-hidden="true">📷</span>
         <span data-t="tabScan">Scan</span>
       </button>
-      <button id="tabAsk" class="tab-btn" type="button" aria-selected="false" aria-controls="askSection">
+      <button id="tabAsk" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="askSection">
         <span aria-hidden="true">💬</span>
         <span data-t="tabAsk">Ask</span>
       </button>
@@ -998,7 +1022,7 @@
     <!-- ============================================== -->
     <!-- SECTION 1: SCAN -->
     <!-- ============================================== -->
-    <section id="scanSection" class="card" aria-labelledby="tabScan">
+    <section id="scanSection" class="card" role="tabpanel" aria-labelledby="tabScan">
       <div class="scan-actions">
         <!-- Huge Primary Button: Take Photo -->
         <button id="openCamBtn" class="btn-huge" type="button">
@@ -1084,36 +1108,37 @@
     <!-- ============================================== -->
     <!-- SECTION 2: ASK (BreatheBuddy Chatbot) -->
     <!-- ============================================== -->
-    <section id="askSection" class="card" aria-labelledby="tabAsk" hidden>
+    <section id="askSection" class="card" role="tabpanel" aria-labelledby="tabAsk" hidden>
       <!-- Chat Header with Avatar & AI Badge -->
       <div class="chat-header">
         <div class="chat-title-wrap">
-          <span class="chat-avatar">🌿</span>
+          <span class="chat-avatar" aria-hidden="true">🌿</span>
           <div>
             <h2 style="font-size:1.3rem;">BreatheBuddy</h2>
-            <p style="font-size:0.78rem;color:#556358;" data-t="buddySub">Your winter smog helper</p>
+            <p style="font-size:0.78rem;color:#2E3D33;font-weight:500;" data-t="buddySub">Your winter smog helper</p>
           </div>
         </div>
-        <span id="aiBadge" class="ai-badge badge-smart">Smart AI</span>
+        <span id="aiBadge" class="ai-badge badge-smart" role="status" aria-live="polite">Smart AI</span>
       </div>
 
       <!-- 4 Starter Icon Cards -->
       <div class="starter-cards">
-        <button id="starterExercise" class="starter-btn" type="button">
-          <span class="emoji">🏃</span>
+        <button id="starterExercise" class="starter-btn" type="button" aria-label="Ask: Is it safe to exercise outside today?">
+          <span class="emoji" aria-hidden="true">🏃</span>
           <span data-t="startExercise">Exercise outside?</span>
         </button>
-        <button id="starterKids" class="starter-btn" type="button">
-          <span class="emoji">👶</span>
+        <button id="starterKids" class="starter-btn" type="button" aria-label="Ask: How do I protect my children from smog?">
+          <span class="emoji" aria-hidden="true">👶</span>
           <span data-t="startKids">Protect my kids</span>
         </button>
-        <button id="starterCooking" class="starter-btn" type="button">
-          <span class="emoji">🍳</span>
+        <button id="starterCooking" class="starter-btn" type="button" aria-label="Ask: How do I reduce indoor cooking smoke?">
+          <span class="emoji" aria-hidden="true">🍳</span>
           <span data-t="startCooking">Cooking smoke</span>
         </button>
-        <button id="starterWaste" class="starter-btn" type="button">
-          <span class="emoji">🗑️</span>
+        <button id="starterWaste" class="starter-btn" type="button" aria-label="Take photo or ask how to safely dispose of item without burning">
+          <span class="emoji" aria-hidden="true">🗑️</span>
           <span data-t="startWaste">Dispose of item safely</span>
+          <label for="wasteFileInput" class="sr-only">Choose photo of item to dispose</label>
           <input id="wasteFileInput" class="sr-only" type="file" accept="image/*">
         </button>
       </div>
@@ -1129,32 +1154,33 @@
       <!-- Chat Bottom Bar -->
       <form id="chatForm" class="chat-bottom-bar" onsubmit="return false;">
         <!-- Big Mic Button -->
-        <button id="micBtn" class="icon-action-btn" type="button" aria-label="Speak your question">
-          <span>🎤</span>
+        <button id="micBtn" class="icon-action-btn" type="button" aria-label="Speak your question using microphone">
+          <span aria-hidden="true">🎤</span>
         </button>
 
         <!-- Photo Button -->
-        <label class="icon-action-btn" style="cursor:pointer;" aria-label="Attach photo to ask">
-          <span>📷</span>
-          <input id="chatPhotoInput" class="sr-only" type="file" accept="image/*">
+        <label class="icon-action-btn" style="cursor:pointer;" aria-label="Attach photo to ask question">
+          <span aria-hidden="true">📷</span>
+          <input id="chatPhotoInput" class="sr-only" type="file" accept="image/*" aria-label="Attach photo to message">
         </label>
 
         <!-- Short Text Input Field -->
+        <label for="chatInput" class="sr-only">Ask BreatheBuddy anything about air quality</label>
         <input id="chatInput" class="chat-input" type="text" maxlength="200" placeholder="Ask anything…" autocomplete="off">
 
         <!-- Send Button -->
-        <button id="chatSendBtn" class="icon-action-btn chat-send-btn" type="submit" aria-label="Send message">
-          <span>➤</span>
+        <button id="chatSendBtn" class="icon-action-btn chat-send-btn" type="submit" aria-label="Send message to BreatheBuddy">
+          <span aria-hidden="true">➤</span>
         </button>
       </form>
 
       <!-- Voice Reply Toggle -->
       <div class="voice-pref-row">
-        <label class="voice-pref-toggle">
+        <label class="voice-pref-toggle" for="voiceReplyToggle">
           <input id="voiceReplyToggle" type="checkbox">
           <span data-t="autoVoice">Speak replies aloud</span>
         </label>
-        <span id="chatModeNote" style="font-size:0.75rem;color:#78887E;"></span>
+        <span id="chatModeNote" style="font-size:0.75rem;color:#2E3D33;font-weight:600;" role="status" aria-live="polite"></span>
       </div>
     </section>
 

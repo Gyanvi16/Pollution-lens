@@ -3,7 +3,12 @@
   "version": "1.0.0",
   "description": "Urban air quality assistant for families: routines, indoor air tips and cleaner choices with explained impact.",
   "type": "module",
-  "scripts": { "dev": "node server.js", "start": "node server.js", "test": "node --test test/engine.test.js test/api.test.js test/search.test.js" },
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node --test test/engine.test.js test/api.test.js test/search.test.js test/netlify.test.js",
+    "lint": "node --check app.js engine.js server.js api/chat.js netlify/functions/chat.js test/engine.test.js test/api.test.js test/search.test.js test/netlify.test.js"
+  },
   "engines": { "node": ">=20.12" },
   "license": "MIT"
 }

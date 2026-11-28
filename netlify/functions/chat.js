@@ -1,6 +1,16 @@
+/**
+ * @fileoverview Netlify Functions adapter for PollutionLens /api/chat endpoint.
+ * Supports both Netlify Functions v1 (AWS Lambda format) and v2 (Web Standard Request / Response).
+ */
+
 import apiHandler from '../../api/chat.js';
 
-// Netlify Functions v1 handler (AWS Lambda event format)
+/**
+ * Netlify Functions v1 handler (AWS Lambda event format).
+ * @param {object} event - Netlify event object.
+ * @param {object} context - Lambda context.
+ * @returns {Promise<{ statusCode: number, headers: Record<string, string>, body: string }>}
+ */
 export async function handler(event, context) {
   if (event.httpMethod && event.httpMethod !== 'POST') {
     return {
@@ -44,7 +54,12 @@ export async function handler(event, context) {
   };
 }
 
-// Netlify Functions v2 handler (Web Standard Request / Response)
+/**
+ * Netlify Functions v2 handler (Web Standard Request / Response format).
+ * @param {Request} req - Web standard Request object.
+ * @param {object} context - Netlify v2 context.
+ * @returns {Promise<Response>}
+ */
 export default async function (req, context) {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'method' }), {

@@ -241,7 +241,17 @@ function closeLocationPopover() {
   locPopover.hidden = true;
 }
 
+const liveAirBadge = $('liveAirBadge');
 topLocationChip.onclick = openLocationPopover;
+if (liveAirBadge) {
+  liveAirBadge.onclick = openLocationPopover;
+  liveAirBadge.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openLocationPopover();
+    }
+  };
+}
 popCloseBtn.onclick = closeLocationPopover;
 if (openCitySearchBtn) openCitySearchBtn.onclick = openLocationPopover;
 
@@ -266,9 +276,23 @@ function updateCommuteLabel() {
 }
 
 function syncHouseholdUI() {
-  whoBaby.classList.toggle('active', profile.who.includes('child'));
-  whoElder.classList.toggle('active', profile.who.includes('elder'));
-  whoAsthma.classList.toggle('active', profile.who.includes('asthma'));
+  const hasBaby = profile.who.includes('child');
+  const hasElder = profile.who.includes('elder');
+  const hasAsthma = profile.who.includes('asthma');
+  const isCar = profile.commute === 'car';
+
+  whoBaby.classList.toggle('active', hasBaby);
+  whoBaby.setAttribute('aria-pressed', String(hasBaby));
+
+  whoElder.classList.toggle('active', hasElder);
+  whoElder.setAttribute('aria-pressed', String(hasElder));
+
+  whoAsthma.classList.toggle('active', hasAsthma);
+  whoAsthma.setAttribute('aria-pressed', String(hasAsthma));
+
+  whoCommute.classList.toggle('active', isCar);
+  whoCommute.setAttribute('aria-pressed', String(isCar));
+
   updateCommuteLabel();
 }
 
