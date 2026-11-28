@@ -1,0 +1,9 @@
+{
+  "name": "pollutionlens",
+  "version": "1.0.0",
+  "description": "Urban air quality assistant for families: routines, indoor air tips and cleaner choices with explained impact.",
+  "type": "module",
+  "scripts": { "dev": "node server.js", "start": "node server.js", "test": "node --test test/engine.test.js test/api.test.js test/search.test.js" },
+  "engines": { "node": ">=20.12" },
+  "license": "MIT"
+}
